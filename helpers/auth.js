@@ -14,7 +14,9 @@ export async function login(request, credentials) {
 }
 
 export async function applyAuthToLocalStorage(page, auth, baseURL) {
+  // записываем сессию до запуска скриптов Testboard
   await page.addInitScript(({ origin, token, user }) => {
+    // сохраняем данные только на сайте Testboard
     if (location.origin !== origin) return;
 
     localStorage.setItem('auth-storage', JSON.stringify({ state: { user, token }, version: 0 }));

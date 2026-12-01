@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 try {
   loadEnvFile(fileURLToPath(new URL('../.env', import.meta.url)));
 } catch (error) {
+  // гостевой тест может работать без файла .env
   if (error.code !== 'ENOENT') throw error;
 }
 
