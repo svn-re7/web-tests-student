@@ -8,9 +8,10 @@ test('F1 Гость видит пустое избранное при перво
   // Открываем избранное в новой гостевой сессии
   await favorites.open();
 
-  // Проверяем заголовок, сообщение и отсутствие карточек
+  // По заголовку и сообщению убеждаемся, что открыто пустое избранное
   await expect(favorites.heading, 'В гостевом избранном виден заголовок «Избранное»').toBeVisible();
   await expect(favorites.emptyMessage, 'В новой сессии виден текст «В избранном пока пусто»').toBeVisible();
+  // Проверяем отсутствие карточек отдельно от сообщения о пустом списке
   await expect(favorites.cards, 'В новой сессии нет избранных карточек').toHaveCount(0);
 });
 
@@ -18,7 +19,7 @@ test('F2 Карточка из каталога попадает в избран
   page,
   trackedAdvertisements,
 }) => {
-  // Создаем объявление продавца для проверки в гостевой сессии
+  // Создаем объявление от имени продавца через API и оставляем браузер гостевым
   const advertisement = await trackedAdvertisements.create();
   const catalog = new CatalogPage(page);
   const favorites = new FavoritesPage(page);
@@ -26,6 +27,7 @@ test('F2 Карточка из каталога попадает в избран
   // Ищем объявление в каталоге и нажимаем его сердечко
   await catalog.open();
   await catalog.search(advertisement.title);
+  // Используем ID из ответа API, чтобы нажать сердечко именно у своего объявления
   const catalogCard = catalog.cardById(advertisement.id);
   await expect(catalogCard.title).toHaveText(advertisement.title);
   await catalogCard.toggleFavorite();
@@ -39,6 +41,7 @@ test('F2 Карточка из каталога попадает в избран
   const favoriteCard = favorites.cardByTitle(advertisement.title);
   await expect(favoriteCard.title, `В избранном видно точное название «${advertisement.title}»`)
     .toBeVisible();
+  // По ссылке подтверждаем, что в избранное попало то же объявление
   await expect(favoriteCard.link, 'Ссылка в избранном ведет на то же объявление, что и в каталоге')
     .toHaveAttribute('href', `/advertisements/${advertisement.id}`);
 });
@@ -47,7 +50,7 @@ test('F3 Избранное гостя сохраняется после обн�
   page,
   trackedAdvertisements,
 }) => {
-  // Создаем объявление продавца
+  // Готовим отдельное объявление для проверки сохранения избранного
   const advertisement = await trackedAdvertisements.create();
   const catalog = new CatalogPage(page);
   const favorites = new FavoritesPage(page);
@@ -64,10 +67,11 @@ test('F3 Избранное гостя сохраняется после обн�
   await expect(favoriteCard.title).toHaveText(advertisement.title);
   await expect(favoriteCard.favoriteButton).toHaveAttribute('aria-pressed', 'true');
 
-  // Обновляем страницу и проверяем карточку и сердечко
+  // Обновляем страницу, оставаясь в той же гостевой сессии
   await favorites.reload();
   await expect(favoriteCard.root, `После обновления видна карточка ${advertisement.id}`).toBeVisible();
   await expect(favoriteCard.title).toHaveText(advertisement.title);
+  // Проверяем состояние сердечка после повторного отображения карточки
   await expect(favoriteCard.favoriteButton, 'После обновления сердечко остается выбранным')
     .toHaveAttribute('aria-pressed', 'true');
 });
@@ -76,7 +80,7 @@ test('F4 Гость удаляет карточку из избранного', 
   page,
   trackedAdvertisements,
 }) => {
-  // Создаем объявление продавца
+  // Готовим отдельное объявление для проверки удаления из избранного
   const advertisement = await trackedAdvertisements.create();
   const catalog = new CatalogPage(page);
   const favorites = new FavoritesPage(page);
@@ -91,15 +95,17 @@ test('F4 Гость удаляет карточку из избранного', 
   await catalog.openFavorites();
   const favoriteCard = favorites.cardById(advertisement.id);
   await expect(favoriteCard.title).toHaveText(advertisement.title);
+  // Нажимаем сердечко внутри избранного, чтобы убрать объявление из списка
   await favoriteCard.toggleFavorite();
 
   // Проверяем, что карточка исчезла и список пуст
   await expect(favoriteCard.root, `Карточка ${advertisement.id} исчезла из избранного`).toHaveCount(0);
   await expect(favorites.cards, 'После удаления единственной карточки список пуст').toHaveCount(0);
+  // Подтверждаем, что после удаления интерфейс показал сообщение о пустом списке
   await expect(favorites.emptyMessage, 'После удаления видно сообщение «В избранном пока пусто»')
     .toBeVisible();
 
-  // Возвращаемся в каталог и проверяем состояние сердечка
+  // Ищем то же объявление в каталоге и проверяем, что снятое сердечко сохранилось
   await catalog.open();
   await catalog.search(advertisement.title);
   await expect(catalogCard.favoriteButton, 'После удаления сердечко в каталоге снято')
@@ -122,7 +128,7 @@ test('F5 Карточки возвращаются после очистки п�
     await catalog.cardById(advertisement.id).toggleFavorite();
   }
 
-  // Проверяем, что обе карточки появились в избранном
+  // Перед поиском подтверждаем, что в избранном есть оба подготовленных объявления
   await catalog.openFavorites();
   await expect(favorites.cards, 'Перед поиском видны обе добавленные карточки').toHaveCount(2);
   for (const advertisement of advertisements) {
@@ -138,6 +144,7 @@ test('F5 Карточки возвращаются после очистки п�
   // Очищаем поиск и проверяем обе карточки и оба сердечка
   await favorites.clearSearch();
   await expect(favorites.cards, 'После очистки поиска возвращаются обе карточки').toHaveCount(2);
+  // Находим вернувшиеся карточки по исходным ID и сверяем состояние каждой
   for (const advertisement of advertisements) {
     const card = favorites.cardById(advertisement.id);
     await expect(card.root).toBeVisible();

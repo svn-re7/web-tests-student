@@ -3,7 +3,7 @@ import { BasePage } from './basePage.js';
 export class ProfilePage extends BasePage {
   constructor(page) {
     super(page);
-    // значение email стоит рядом с подписью «Email:»
+    // Значение адреса почты находится в соседнем элементе после подписи поля
     this.email = page.locator('span:text-is("Email:") + span');
     this.myAdvertisementsLink = page.locator('[data-marker="my-ads-link"]');
   }
@@ -13,6 +13,7 @@ export class ProfilePage extends BasePage {
   }
 
   advertisementTitle(title) {
+    // Ищем полное совпадение названия в основной области страницы
     return this.page.locator('main').getByText(title, { exact: true });
   }
 }

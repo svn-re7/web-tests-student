@@ -4,9 +4,11 @@ import { basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const advertisementEndpoint = '/api/v1/advertisement';
+// Используем одну фотографию для загрузки через форму и через API
 export const advertisementPhoto = fileURLToPath(new URL('../assets/test-photo.png', import.meta.url));
 
 export function newAdvertisement() {
+  // Уникальное название позволяет найти объявление среди данных других тестов
   return {
     title: `Тест ${randomUUID().replaceAll('-', '')}`,
     description: 'Фотография и описание учебного объявления',
@@ -16,6 +18,7 @@ export function newAdvertisement() {
 }
 
 export async function readCreatedAdvertisementId(response) {
+  // Один и тот же формат ответа используется при создании из браузера и через API
   const { id } = await response.json();
   if (typeof id !== 'string' || !id.trim()) {
     throw new Error('В ответе создания объявления отсутствует ID');
@@ -24,6 +27,7 @@ export async function readCreatedAdvertisementId(response) {
 }
 
 export async function createAdvertisement(request, token, advertisement) {
+  // Отправляем данные объявления и сам файл фотографии в одной форме
   const response = await request.post(advertisementEndpoint, {
     headers: { Authorization: `Bearer ${token}` },
     multipart: {
@@ -45,6 +49,7 @@ export async function createAdvertisement(request, token, advertisement) {
 export async function deleteOwnedAdvertisement(request, auth, id) {
   const params = { id };
   const current = await request.get(advertisementEndpoint, { params, timeout: 10_000 });
+  // Ответ 404 означает, что объявление уже отсутствует на стенде
   if (current.status() === 404) return;
   if (!current.ok()) {
     throw new Error(`Не удалось получить объявление ${id} перед удалением (HTTP ${current.status()})`);

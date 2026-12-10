@@ -9,6 +9,7 @@ import {
 
 export const test = base.extend({
   trackedAdvertisements: [async ({ request, accountAuth, baseURL, page }, use) => {
+    // Храним операции очистки и подписки на запросы в пределах одного теста
     const finished = Promise.withResolvers();
     const cleanups = [];
     const stopWatching = [];
@@ -22,13 +23,14 @@ export const test = base.extend({
         await deleteOwnedAdvertisement(request, accountAuth, id);
       });
       cleanups.push(cleanup);
-      // Собираем ошибки всех операций после теста
+      // Перехватываем раннее отклонение, чтобы обработать ошибку при завершении теста
       void cleanup.catch(() => {});
       return operation;
     }
 
     async function capturePublication(outgoing) {
       const response = await outgoing.response();
+      // Сохраняем статус ошибки, чтобы объяснить причину неудачной публикации
       if (!response?.ok()) return { status: response?.status() };
 
       const id = await readCreatedAdvertisementId(response);
@@ -38,6 +40,7 @@ export const test = base.extend({
     try {
       await use({
         create() {
+          // Создаем объявление продавца отдельным запросом для гостевого сценария
           const advertisement = newAdvertisement();
           return track(createAdvertisement(request, accountAuth.token, advertisement)
             .then((id) => ({ ...advertisement, id })));
@@ -45,6 +48,7 @@ export const test = base.extend({
 
         watchPublication() {
           const attempts = new Map();
+          // Считаем только запросы создания объявления на нашем стенде
           function isPublication(outgoing) {
             const url = new URL(outgoing.url());
             return outgoing.method() === 'POST' && url.origin === origin && url.pathname === advertisementEndpoint;
@@ -66,6 +70,7 @@ export const test = base.extend({
             },
 
             async created() {
+              // Используем уже замеченный запрос или ждем его появления после нажатия кнопки
               const outgoing = attempts.keys().next().value ?? await page.waitForRequest(isPublication, { timeout: 10_000 });
               const { id, status } = await attempts.get(outgoing);
               if (!id) {
@@ -77,6 +82,7 @@ export const test = base.extend({
         },
       });
     } finally {
+      // Отключаем подписки перед удалением, чтобы больше не добавлять операции очистки
       for (const stop of stopWatching) stop();
 
       // После завершения теста удаляем объявления по уже полученным и поздним ответам

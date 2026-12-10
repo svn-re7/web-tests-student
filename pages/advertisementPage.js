@@ -3,6 +3,7 @@ import { BasePage } from './basePage.js';
 export class AdvertisementPage extends BasePage {
   constructor(page) {
     super(page);
+    // Берем поля из блока открытого объявления, а фото ищем по подписи в галерее
     const details = page.locator('[data-marker="ad-detail-page"]');
     this.title = details.locator('[data-marker="ad-title"]');
     this.description = details.locator('[data-marker="ad-description"]');
@@ -12,6 +13,7 @@ export class AdvertisementPage extends BasePage {
   }
 
   async photoWidth() {
+    // Положительная ширина изображения подтверждает, что браузер загрузил фото
     return this.photo.evaluate(image => image.naturalWidth);
   }
 }

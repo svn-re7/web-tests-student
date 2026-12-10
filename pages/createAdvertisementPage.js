@@ -3,6 +3,7 @@ import { BasePage } from './basePage.js';
 export class CreateAdvertisementPage extends BasePage {
   constructor(page) {
     super(page);
+    // Ищем поля и сообщения валидации внутри формы публикации
     const form = page.locator('[data-marker="create-ad-form"]');
     this.title = form.locator('[data-marker="title-input"]');
     this.description = form.locator('[data-marker="description-input"]');
@@ -27,8 +28,10 @@ export class CreateAdvertisementPage extends BasePage {
     await this.title.fill(advertisement.title);
     await this.description.fill(advertisement.description);
     await this.price.fill(String(advertisement.price));
+    // Поле количества появляется после включения режима нескольких товаров
     await this.quantityToggle.click();
     await this.quantity.fill(String(advertisement.quantity));
+    // Дожидаемся миниатюры, чтобы форма закончила обработку выбранного файла
     await this.photoInput.setInputFiles(photo);
     await this.photoPreview.waitFor({ state: 'visible' });
   }

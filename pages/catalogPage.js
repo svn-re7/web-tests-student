@@ -21,7 +21,7 @@ export class CatalogPage extends BasePage {
     } catch (error) {
       if (!(error instanceof errors.TimeoutError)) throw error;
 
-      // Повторяем ввод, если поле появилось раньше обработчика поиска
+      // Поле может появиться до подключения обработчика, поэтому при таймауте вводим название еще раз
       await this.searchInput.clear();
       response = await this.enterSearch(title, 7_000);
     }
@@ -33,7 +33,7 @@ export class CatalogPage extends BasePage {
   }
 
   async enterSearch(title, timeout) {
-    // Ждем запрос после ввода, чтобы карточка была найдена в результатах поиска
+    // Начинаем ждать ответ до ввода и сопоставляем запрос с полным названием
     const origin = new URL(this.page.url()).origin;
     const [response] = await Promise.all([
       this.page.waitForResponse((response) => {
@@ -54,6 +54,7 @@ export class CatalogPage extends BasePage {
 
   async openFavorites() {
     await this.favoritesLink.click();
+    // Дожидаемся перехода, прежде чем искать карточки в новом списке
     await this.page.waitForURL('**/favorites', { waitUntil: 'domcontentloaded' });
   }
 }

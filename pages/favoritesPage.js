@@ -15,6 +15,7 @@ export class FavoritesPage extends BasePage {
   }
 
   async reload() {
+    // Обновляем страницу в том же браузерном контексте, где хранится избранное гостя
     await this.page.reload({ waitUntil: 'domcontentloaded' });
   }
 
@@ -27,6 +28,7 @@ export class FavoritesPage extends BasePage {
   }
 
   cardById(id) {
+    // Ищем карточку по ID только среди результатов текущей страницы избранного
     return AdvertisementCard.byId(this.cards, id);
   }
 
