@@ -4,7 +4,7 @@ export class BasePage {
   }
 
   // открываем путь относительно адреса стенда из конфига
-  async open(path = '/') {
-    await this.page.goto(path);
+  async open(path = '/', options) {
+    await this.page.goto(path, options);
   }
 }
